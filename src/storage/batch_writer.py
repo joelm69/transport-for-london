@@ -85,6 +85,18 @@ class BatchWriter:
             logger.warning("Recovering unpublished batch %s", path.name)
             self._publish(path, start)
 
+    def open_batch(self):
+        """The unpublished batch as {name, text}, or None (for a run that ends mid-hour)."""
+        if self._tmp_path is None:
+            return None
+        return {"name": self._tmp_path.name, "text": self._tmp_path.read_text(encoding="utf-8")}
+
+    def resume(self, name, text):
+        """Carry on with a batch an earlier run left open."""
+        self._tmp_path = self.tmp_dir / name
+        self._tmp_path.write_text(text, encoding="utf-8")
+        self._batch_start = _parse_time(json.loads(text.splitlines()[0])[self.time_field])
+
     def _object_dir(self, start):
         parts = [self.zone_dir, f"date={start:%Y-%m-%d}"]
         if self.hour_partition:

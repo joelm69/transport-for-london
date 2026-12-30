@@ -19,15 +19,15 @@ numbered AS (
     polled_at,
     COUNTIF(
       previous_poll_at IS NULL
-      OR TIMESTAMP_DIFF(polled_at, previous_poll_at, SECOND) > 90
+      -- Every 30 s on the VM, every 5 minutes since the snapshots replaced it.
+      OR TIMESTAMP_DIFF(polled_at, previous_poll_at, SECOND) > IF(polled_at >= TIMESTAMP '2026-12-30 07:00:00+00', 750, 90)
     ) OVER (ORDER BY polled_at) AS session_no
   FROM polls
 )
 SELECT
   session_no,
   MIN(polled_at) AS session_start,
-  -- The last poll represents the following 30-second interval.
-  TIMESTAMP_ADD(MAX(polled_at), INTERVAL 30 SECOND) AS session_end,
+  MAX(TIMESTAMP_ADD(polled_at, INTERVAL IF(polled_at >= TIMESTAMP '2026-12-30 07:00:00+00', 300, 30) SECOND)) AS session_end,  -- the last poll covers one interval
   COUNT(*) AS polls
 FROM numbered
 GROUP BY session_no;
