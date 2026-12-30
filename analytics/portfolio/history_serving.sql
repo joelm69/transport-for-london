@@ -14,7 +14,9 @@ IF IFNULL((SELECT MAX(DATE(hour_start, 'Europe/London')) FROM `transport-for-lon
   SELECT station_id, station_name, hour_start, docks, observed_minutes, empty_minutes, full_minutes,
          avg_bikes, avg_e_bikes, avg_out_of_use_docks
   FROM `transport-for-london-511318.tfl_transport_analytics.bikepoint_station_hourly`
-  WHERE DATE(hour_start, 'Europe/London') >= DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 35 DAY);
+  -- Complete days only: a few minutes of today would make tomorrow's check above skip a rebuild.
+  WHERE DATE(hour_start, 'Europe/London') BETWEEN DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 35 DAY)
+                                              AND DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 1 DAY);
 END IF;
 
 -- Main roads: one row per TfL corridor and hour, minutes at each status (analytics/road/02_views.sql).
@@ -26,7 +28,9 @@ IF IFNULL((SELECT MAX(DATE(hour_start, 'Europe/London')) FROM `transport-for-lon
   SELECT corridor_id, corridor_name, hour_start, observed_minutes, good_minutes, serious_minutes, severe_minutes,
          closure_minutes, delayed_minutes
   FROM `transport-for-london-511318.tfl_transport_analytics.road_corridor_hourly`
-  WHERE DATE(hour_start, 'Europe/London') >= DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 35 DAY);
+  -- Complete days only: a few minutes of today would make tomorrow's check above skip a rebuild.
+  WHERE DATE(hour_start, 'Europe/London') BETWEEN DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 35 DAY)
+                                              AND DATE_SUB(CURRENT_DATE('Europe/London'), INTERVAL 1 DAY);
 
   -- Road incidents first seen in each hour the collector was running, so an hour with none is a
   -- real zero, not a missing hour.
